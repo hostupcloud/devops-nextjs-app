@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
+import { withMetrics } from '@/lib/withMetrics';
+import { activeProductsGauge } from '@/lib/metrics';
 
 const dataPath = path.join(process.cwd(), 'data', 'products.json');
 
@@ -14,10 +16,10 @@ function writeProducts(products: any[]) {
 }
 
 // GET /api/products/[id] - Get product by ID
-export async function GET(
+export const GET = withMetrics('/api/products/:id', async (
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
-) {
+) => {
   const { id } = await params;
   const products = readProducts();
   const product = products.find((p: any) => p.id === parseInt(id));
@@ -27,13 +29,13 @@ export async function GET(
   }
 
   return NextResponse.json(product);
-}
+});
 
 // PUT /api/products/[id] - Update product by ID
-export async function PUT(
+export const PUT = withMetrics('/api/products/:id', async (
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
-) {
+) => {
   const { id } = await params;
   const body = await request.json();
   const products = readProducts();
@@ -47,13 +49,13 @@ export async function PUT(
   writeProducts(products);
 
   return NextResponse.json(products[index]);
-}
+});
 
 // DELETE /api/products/[id] - Delete product by ID
-export async function DELETE(
+export const DELETE = withMetrics('/api/products/:id', async (
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
-) {
+) => {
   const { id } = await params;
   const products = readProducts();
   const index = products.findIndex((p: any) => p.id === parseInt(id));
@@ -64,6 +66,7 @@ export async function DELETE(
 
   const deleted = products.splice(index, 1);
   writeProducts(products);
+  activeProductsGauge.set(products.length);
 
   return NextResponse.json(deleted[0]);
-}
+});

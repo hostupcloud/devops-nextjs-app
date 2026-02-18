@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
+import { withMetrics } from '@/lib/withMetrics';
+import { activeUsersGauge } from '@/lib/metrics';
 
 const dataPath = path.join(process.cwd(), 'data', 'users.json');
 
@@ -14,10 +16,10 @@ function writeUsers(users: any[]) {
 }
 
 // GET /api/users/[id] - Get user by ID
-export async function GET(
+export const GET = withMetrics('/api/users/:id', async (
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
-) {
+) => {
   const { id } = await params;
   const users = readUsers();
   const user = users.find((u: any) => u.id === parseInt(id));
@@ -27,13 +29,13 @@ export async function GET(
   }
 
   return NextResponse.json(user);
-}
+});
 
 // PUT /api/users/[id] - Update user by ID
-export async function PUT(
+export const PUT = withMetrics('/api/users/:id', async (
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
-) {
+) => {
   const { id } = await params;
   const body = await request.json();
   const users = readUsers();
@@ -47,13 +49,13 @@ export async function PUT(
   writeUsers(users);
 
   return NextResponse.json(users[index]);
-}
+});
 
 // DELETE /api/users/[id] - Delete user by ID
-export async function DELETE(
+export const DELETE = withMetrics('/api/users/:id', async (
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
-) {
+) => {
   const { id } = await params;
   const users = readUsers();
   const index = users.findIndex((u: any) => u.id === parseInt(id));
@@ -64,6 +66,7 @@ export async function DELETE(
 
   const deleted = users.splice(index, 1);
   writeUsers(users);
+  activeUsersGauge.set(users.length);
 
   return NextResponse.json(deleted[0]);
-}
+});

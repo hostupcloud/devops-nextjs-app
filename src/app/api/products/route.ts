@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
+import { withMetrics } from '@/lib/withMetrics';
+import { activeProductsGauge } from '@/lib/metrics';
 
 const dataPath = path.join(process.cwd(), 'data', 'products.json');
 
@@ -14,13 +16,13 @@ function writeProducts(products: any[]) {
 }
 
 // GET /api/products - Get all products
-export async function GET() {
+export const GET = withMetrics('/api/products', async () => {
   const products = readProducts();
   return NextResponse.json(products);
-}
+});
 
 // POST /api/products - Create a new product
-export async function POST(request: NextRequest) {
+export const POST = withMetrics('/api/products', async (request: NextRequest) => {
   const body = await request.json();
   const products = readProducts();
 
@@ -33,6 +35,7 @@ export async function POST(request: NextRequest) {
 
   products.push(newProduct);
   writeProducts(products);
+  activeProductsGauge.set(products.length);
 
   return NextResponse.json(newProduct, { status: 201 });
-}
+});
