@@ -1,5 +1,20 @@
 [
-  { "id": 1, "name": "Alice", "email": "alice@example.com", "role": "admin" },
-  { "id": 2, "name": "Bob", "email": "bob@example.com", "role": "developer" },
-  { "id": 3, "name": "Charlie", "email": "charlie@example.com", "role": "viewer" }
+  {
+    "id": 1,
+    "name": "Alice",
+    "email": "alice@example.com",
+    "role": "admin"
+  },
+  {
+    "id": 2,
+    "name": "Bob",
+    "email": "bob@example.com",
+    "role": "developer"
+  },
+  {
+    "id": 3,
+    "name": "Charlie",
+    "email": "charlie@example.com",
+    "role": "viewer"
+  }
 ]
